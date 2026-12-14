@@ -1,0 +1,296 @@
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+  font-family: Tahoma, "Segoe UI", sans-serif;
+  color: #fff;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  /* PWA: جلوگیری از pull-to-refresh و bounce اسکرول */
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: none;
+}
+
+body {
+  /* PWA: قفل‌کردن صفحه به اندازهٔ دقیق ویوپورت موبایل
+     dvh = dynamic viewport height (با نوار آدرس سازگار است) */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
+
+/* ============================================================
+   HUD (با احتساب safe-area برای نوچ)
+   ============================================================ */
+#hud {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  z-index: 10;
+  text-align: right;
+  font-size: 18px;
+  text-shadow: 0 0 10px #000, 0 0 3px #000;
+  pointer-events: none;
+}
+
+#hud .row { margin-bottom: 8px; }
+#hud .label { opacity: .7; font-size: 14px; }
+
+/* ============================================================
+   OVERLAYS
+   ============================================================ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  text-align: center;
+  padding: calc(20px + env(safe-area-inset-top))
+           calc(20px + env(safe-area-inset-right))
+           calc(20px + env(safe-area-inset-bottom))
+           calc(20px + env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 40%, rgba(20, 30, 90, .85), rgba(0, 0, 0, .96));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.overlay.hidden { display: none; }
+
+.overlay h1 {
+  font-size: clamp(28px, 6vw, 58px);
+  margin: 0 0 18px;
+  background: linear-gradient(90deg, #00ffff, #7a5cff, #ff00aa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(0, 200, 255, .55));
+}
+
+.overlay p {
+  font-size: clamp(14px, 2.2vw, 20px);
+  line-height: 1.9;
+  max-width: 640px;
+  margin: 8px 0;
+  color: #cdd6ff;
+}
+
+.overlay button {
+  margin-top: 28px;
+  padding: 14px 48px;
+  font-size: 20px;
+  font-family: inherit;
+  color: #001018;
+  background: linear-gradient(135deg, #00e5ff, #5b7cff);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: bold;
+  box-shadow: 0 0 30px rgba(0, 200, 255, .6);
+  transition: transform .15s, box-shadow .15s;
+}
+
+.overlay button:hover {
+  transform: scale(1.07);
+  box-shadow: 0 0 55px rgba(0, 200, 255, .95);
+}
+
+.overlay button:active {
+  transform: scale(0.97);
+}
+
+.key {
+  display: inline-block;
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 7px;
+  padding: 1px 10px;
+  margin: 0 2px;
+  font-size: .95em;
+}
+
+/* ============================================================
+   WIN SCREEN
+   ============================================================ */
+#winScreen {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  justify-content: space-between;
+  padding: 6vh 20px;
+}
+
+#winScreen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(0, 0, 0, .78) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#winScreen > * {
+  position: relative;
+  z-index: 1;
+}
+
+#winScreen button {
+  pointer-events: auto;
+}
+
+.win-buttons {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.win-buttons button {
+  margin-top: 0;
+  padding: 14px 38px;
+  font-size: 19px;
+}
+
+.win-buttons .primary {
+  background: linear-gradient(135deg, #7aff9e, #00e5ff);
+  box-shadow: 0 0 32px rgba(0, 255, 180, .6);
+}
+
+.win-buttons .primary:hover {
+  box-shadow: 0 0 55px rgba(0, 255, 180, .95);
+}
+
+.win-buttons .secondary {
+  background: linear-gradient(135deg, #ffd166, #ff7eb3);
+  color: #200010;
+  box-shadow: 0 0 28px rgba(255, 150, 200, .55);
+}
+
+.win-buttons .secondary:hover {
+  box-shadow: 0 0 50px rgba(255, 150, 200, .9);
+}
+
+/* ============================================================
+   FLASH
+   ============================================================ */
+#flash {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+  transition: opacity .35s ease;
+}
+
+/* ============================================================
+   ON-SCREEN ARROW CONTROLS
+   ============================================================ */
+#controls {
+  position: fixed;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(2, 58px);
+  gap: 8px;
+  z-index: 15;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .25s, visibility .25s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.playing #controls {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ctrl-btn {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 24px;
+  font-weight: bold;
+  font-family: inherit;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  transition: background .1s, transform .1s, box-shadow .1s;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .40),
+              inset 0 0 14px rgba(255, 255, 255, .10);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .55);
+  outline: none;
+}
+
+.ctrl-btn:active,
+.ctrl-btn.active {
+  background: rgba(255, 255, 255, 0.48);
+  transform: scale(0.93);
+  box-shadow: 0 0 22px rgba(255, 255, 255, .55),
+              inset 0 0 18px rgba(255, 255, 255, .35);
+}
+
+.ctrl-btn[data-key="ArrowUp"]    { grid-row: 1; grid-column: 2; }
+.ctrl-btn[data-key="ArrowLeft"]  { grid-row: 2; grid-column: 1; }
+.ctrl-btn[data-key="ArrowDown"]  { grid-row: 2; grid-column: 2; }
+.ctrl-btn[data-key="ArrowRight"] { grid-row: 2; grid-column: 3; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 480px) {
+  #controls {
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 6px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .ctrl-btn { font-size: 20px; border-radius: 12px; }
+  .win-buttons button { padding: 12px 26px; font-size: 16px; }
+}
+
+/* ============================================================
+   STANDALONE (وقتی از روی هوم‌اسکرین اجرا می‌شود)
+   ============================================================ */
+@media (display-mode: standalone) {
+  /* حذف انتخاب متن و منوی راست‌کلیک در حالت اپ */
+  body {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+  }
+  /* نوار وضعیت iOS از محتوا رد می‌شود؛ در HUD پدینگ دادیم، اینجا فقط گوشه‌ها را ایمن می‌کنیم */
+  #controls {
+    /* اطمینان از اینکه دکمه‌ها به نوار پایین iOS (home indicator) نمی‌چسبند */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
