@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+
+  <!-- viewport-fit=cover برای پشتیبانی از نوچ و safe-area -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+  <!-- PWA: رنگ نوار وضعیت و شناسنامه -->
+  <meta name="theme-color" content="#05050f">
+  <meta name="description" content="بازی توپ سه‌بعدی با کنترل فلش‌ها، عبور از موانع و رسیدن به سفینهٔ فضایی">
+  <link rel="manifest" href="manifest.json">
+
+  <!-- iOS: حالت standalone و آیکون -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="توپ ۳بعدی">
+  <link rel="apple-touch-icon" href="icon.svg">
+
+  <!-- آیکون تب مرورگر -->
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+
+  <title>بازی توپ سه‌بعدی 🚀</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="row"><span class="label">مرحله:</span> <span id="levelEl">1</span></div>
+    <div class="row"><span class="label">جان:</span> <span id="livesEl">❤️❤️❤️</span></div>
+    <div class="row"><span class="label">مسافت:</span> <span id="distEl">0</span> متر</div>
+  </div>
+
+  <!-- کنترل‌های روی صفحه -->
+  <div id="controls" aria-label="کنترل‌های لمسی">
+    <button class="ctrl-btn" data-key="ArrowUp"    aria-label="بالا">↑</button>
+    <button class="ctrl-btn" data-key="ArrowLeft"  aria-label="چپ">←</button>
+    <button class="ctrl-btn" data-key="ArrowDown"  aria-label="پایین">↓</button>
+    <button class="ctrl-btn" data-key="ArrowRight" aria-label="راست">→</button>
+  </div>
+
+  <!-- صفحه شروع -->
+  <div id="startScreen" class="overlay">
+    <h1>⚽ بازی توپ سه‌بعدی</h1>
+    <p>با کلیدهای <span class="key">↑</span> <span class="key">↓</span> <span class="key">←</span> <span class="key">→</span> یا دکمه‌های پایین صفحه، توپ را هدایت کن.</p>
+    <p>از برخورد با مکعب‌ها دوری کن و خودت را به دروازهٔ فضایی برسان تا سوار سفینه شوی! 🚀</p>
+    <button id="startBtn">شروع بازی</button>
+  </div>
+
+  <!-- صفحه باخت -->
+  <div id="gameOverScreen" class="overlay hidden">
+    <h1>💥 باختی!</h1>
+    <p>توپ سه بار به موانع خورد و از بین رفت.</p>
+    <button id="retryBtn">تلاش مجدد</button>
+  </div>
+
+  <!-- صفحه برد -->
+  <div id="winScreen" class="overlay hidden">
+    <div>
+      <h1 id="winTitle">🎉 بردی! 🚀</h1>
+      <p id="winSub">سفینه تو را به فضا می‌برد... 🌌</p>
+    </div>
+    <div>
+      <p>مرحله را با موفقیت تمام کردی.</p>
+      <div class="win-buttons">
+        <button id="nextLevelBtn" class="primary">مرحله بعدی ➡️</button>
+        <button id="playAgainBtn" class="secondary">بازی دوباره 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- فلاش -->
+  <div id="flash"></div>
+
+  <!-- ============ ثبت Service Worker ============ -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('✅ SW registered:', reg.scope))
+          .catch(err => console.error('❌ SW registration failed:', err));
+
+        // اگر SW جدید فعال شد، صفحه را یک بار رفرش کن تا محتوای تازه بیاید
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+      });
+    }
+  </script>
+
+  <!-- اسکریپت بازی -->
+  <script type="module" src="game.js"></script>
+
+</body>
+</html>
