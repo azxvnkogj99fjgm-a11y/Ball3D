@@ -1,29 +1,119 @@
-{
-  "name": "توپ سه‌بعدی",
-  "short_name": "توپ ۳بعدی",
-  "description": "بازی توپ سه‌بعدی با کنترل فلش‌ها، عبور از موانع و رسیدن به سفینهٔ فضایی",
-  "lang": "fa",
-  "dir": "rtl",
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "display_override": ["standalone", "fullscreen"],
-  "orientation": "any",
-  "background_color": "#05050f",
-  "theme_color": "#05050f",
-  "categories": ["games"],
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
-    }
-  ]
-}
+/* ============================================================
+   Service Worker — بازی توپ سه‌بعدی
+   استراتژی:
+     • HTML / ناوبری → network-first (با fallback به کش)
+     • بقیهٔ فایل‌ها → cache-first (با رفرش کش در پس‌زمینه)
+     • CDN (Three.js) → در کش runtime ذخیره می‌شود
+   ============================================================ */
+
+const CACHE_VERSION = 'ball3d-v1';
+const CORE_CACHE    = `${CACHE_VERSION}-core`;
+const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+
+// فایل‌های اصلی که باید همیشه آفلاین در دسترس باشند
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './style.css',
+  './game.js',
+  './manifest.json',
+  './icon.svg',
+];
+
+/* ---------- INSTALL ---------- */
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CORE_CACHE)
+      .then((cache) =>
+        Promise.all(
+          CORE_ASSETS.map((url) =>
+            cache.add(url).catch((err) => {
+              console.warn('⚠️ نتوانست کش کند:', url, err);
+            })
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
+  );
+});
+
+/* ---------- ACTIVATE ---------- */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== CORE_CACHE && k !== RUNTIME_CACHE)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+/* ---------- FETCH ---------- */
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  // فقط GET را مدیریت کن
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  // ۱) درخواست‌های ناوبری (باز کردن صفحه) → network-first
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CORE_CACHE).then((c) => c.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(request).then((r) => r || caches.match('./index.html'))
+        )
+    );
+    return;
+  }
+
+  // ۲) بقیه (CSS/JS/تصاویر/CDN) → cache-first
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) {
+        // در پس‌زمینه نسخهٔ تازه را بگیر (stale-while-revalidate)
+        fetch(request)
+          .then((res) => {
+            if (res && res.ok) {
+              const clone = res.clone();
+              const cacheName =
+                url.origin === self.location.origin
+                  ? CORE_CACHE
+                  : RUNTIME_CACHE;
+              caches.open(cacheName).then((c) => c.put(request, clone));
+            }
+          })
+          .catch(() => { /* آفلاین: مشکلی نیست، از کش می‌دهیم */ });
+        return cached;
+      }
+
+      // در کش نبود → از شبکه بگیر و ذخیره کن
+      return fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            const cacheName =
+              url.origin === self.location.origin
+                ? CORE_CACHE
+                : RUNTIME_CACHE;
+            caches.open(cacheName).then((c) => c.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => Response.error());
+    })
+  );
+});
